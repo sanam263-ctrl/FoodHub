@@ -1,0 +1,63 @@
+{% extends "index.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-3 fade-up">Analytics Dashboard</h2>
+<div class="row g-3 mb-3">
+  {% for label, value, prefix in [('Revenue', stats.revenue, '₹'), ('Orders', stats.orders, ''),
+      ('Pending', stats.pending, ''), ('Customers', stats.customers, ''),
+      ('Food Items', stats.foods, ''), ('Categories', stats.categories, '')] %}
+  <div class="col-6 col-lg-2 fade-up">
+    <div class="glass lift p-3 text-center">
+      <div class="text-secondary small">{{ label }}</div>
+      <h4 class="mb-0 text-warning">{{ prefix }}<span data-count="{{ value }}">0</span></h4>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  {% for id, title, width in [('revenue','Revenue, last 7 days',8), ('status','Orders by status',4),
+      ('top','Top 5 selling items',8), ('category','Items per category',4)] %}
+  <div class="col-lg-{{ width }} fade-up">
+    <div class="glass p-3 h-100">
+      <h6>{{ title }}</h6>
+      <div style="height: 270px"><canvas id="{{ id }}"></canvas></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="glass p-3 mt-3 table-responsive">
+  <h6>Recent orders</h6>
+  <table class="table mb-0">
+    <thead><tr><th>#</th><th>Customer</th><th>Date</th><th>Status</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for o in recent %}
+      <tr><td>{{ o.id }}</td><td>{{ o.customer }}</td><td>{{ o.order_date }}</td>
+          <td>{{ o.status }}</td><td>{{ o.total|money }}</td></tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center">No orders yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const data = {{ charts|tojson }};
+  Chart.defaults.color = '#ddd';
+  const colors = ['#ffb347', '#ff5e62', '#7bd88f', '#5ab1ef', '#b388ff', '#f7d060'];
+  function draw(id, type, label, extra = {}) {
+    new Chart(document.getElementById(id), {
+      type,
+      data: { labels: data[id].labels, datasets: [{ label, data: data[id].values,
+        backgroundColor: type === 'line' ? 'rgba(255,179,71,.2)' : colors,
+        borderColor: type === 'line' ? '#ffb347' : 'transparent', fill: true, tension: .4 }] },
+      options: { maintainAspectRatio: false, animation: { duration: 1500 }, ...extra }
+    });
+  }
+  draw('revenue', 'line', 'Revenue (₹)');
+  draw('status', 'doughnut', 'Orders');
+  draw('top', 'bar', 'Units sold', { scales: { y: { beginAtZero: true } } });
+  draw('category', 'polarArea', 'Items', { scales: { r: { ticks: { display: false } } } });
+</script>
+{% endblock %}

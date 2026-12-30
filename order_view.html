@@ -1,0 +1,66 @@
+{% extends "index.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 fade-up">
+  <h2>Orders</h2>
+  <a class="btn btn-warning" href="{{ url_for('order_add') }}">+ New Order</a>
+</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-3"><input name="q" class="form-control" placeholder="Customer or order #" value="{{ request.args.get('q', '') }}"></div>
+  <div class="col-md-3">
+    <select name="status" class="form-select">
+      <option value="">All statuses</option>
+      {% for s in statuses %}<option {{ 'selected' if request.args.get('status') == s }}>{{ s }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <select name="payment" class="form-select">
+      <option value="">All payments</option>
+      {% for p in payments %}<option {{ 'selected' if request.args.get('payment') == p }}>{{ p }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <select name="sort" class="form-select">
+      {% for value, label in [('new','Newest'), ('old','Oldest'), ('high','Amount: high to low'), ('low','Amount: low to high')] %}
+      <option value="{{ value }}" {{ 'selected' if request.args.get('sort') == value }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3"><label class="form-label small mb-0">From</label>
+    <input type="date" name="start" class="form-control" value="{{ request.args.get('start', '') }}"></div>
+  <div class="col-md-3"><label class="form-label small mb-0">To</label>
+    <input type="date" name="end" class="form-control" value="{{ request.args.get('end', '') }}"></div>
+  <div class="col-md-3 d-flex gap-2 align-items-end">
+    <button class="btn btn-primary flex-fill">Filter</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('order_view') }}">Reset</a>
+  </div>
+</form>
+<div class="glass table-responsive p-2">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>#</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+      {% set badge = {'Pending':'warning', 'Preparing':'info', 'Out for Delivery':'primary', 'Delivered':'success', 'Cancelled':'danger'} %}
+      {% for o in data.rows %}
+      <tr>
+        <td>{{ o.id }}</td>
+        <td>{{ o.customer }}</td>
+        <td class="small">{{ o['items'] }}</td>
+        <td>{{ o.total|money }}</td>
+        <td>{{ o.payment }}</td>
+        <td><span class="badge text-bg-{{ badge[o.status] }}">{{ o.status }}</span></td>
+        <td class="text-nowrap">{{ o.order_date }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-info" href="{{ url_for('order_add', record_id=o.id) }}"><i class="bi bi-pencil"></i></a>
+          <form class="d-inline" method="post" action="{{ url_for('order_delete', record_id=o.id) }}" data-confirm="Delete this order?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center">No orders found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

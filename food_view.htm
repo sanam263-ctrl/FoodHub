@@ -1,0 +1,65 @@
+{% extends "index.html" %}
+{% block title %}Food Items{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 fade-up">
+  <h2>Food Items</h2>
+  {% if session.role == 'admin' %}<a class="btn btn-warning" href="{{ url_for('food_add') }}">+ Add Food</a>{% endif %}
+</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-3"><input name="q" class="form-control" placeholder="Search food" value="{{ request.args.get('q', '') }}"></div>
+  <div class="col-md-3">
+    <select name="category" class="form-select">
+      <option value="">All categories</option>
+      {% for c in categories %}
+      <option value="{{ c.id }}" {{ 'selected' if request.args.get('category') == c.id|string }}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select name="available" class="form-select">
+      <option value="">Any availability</option>
+      <option value="1" {{ 'selected' if request.args.get('available') == '1' }}>Available</option>
+      <option value="0" {{ 'selected' if request.args.get('available') == '0' }}>Unavailable</option>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select name="sort" class="form-select">
+      {% for value, label in [('new','Newest'), ('name','Name A-Z'), ('low','Price: low to high'), ('high','Price: high to low')] %}
+      <option value="{{ value }}" {{ 'selected' if request.args.get('sort') == value }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-flex gap-2">
+    <button class="btn btn-primary flex-fill">Filter</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('food_view') }}">Reset</a>
+  </div>
+</form>
+<div class="glass table-responsive p-2">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Status</th>
+      {% if session.role == 'admin' %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for f in data.rows %}
+      <tr>
+        <td>{{ f.id }}</td>
+        <td>{{ f.name }}<div class="small text-secondary">{{ f.description }}</div></td>
+        <td>{{ f.category }}</td>
+        <td>{{ f.price|money }}</td>
+        <td><span class="badge text-bg-{{ 'success' if f.available else 'secondary' }}">{{ 'Available' if f.available else 'Unavailable' }}</span></td>
+        {% if session.role == 'admin' %}
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-info" href="{{ url_for('food_add', record_id=f.id) }}"><i class="bi bi-pencil"></i></a>
+          <form class="d-inline" method="post" action="{{ url_for('food_delete', record_id=f.id) }}" data-confirm="Delete this food item?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center">No food items found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "index.html" %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 fade-up">
+  <h2>Customers</h2>
+  <a class="btn btn-warning" href="{{ url_for('customer_add') }}">+ Add Customer</a>
+</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-4"><input name="q" class="form-control" placeholder="Search name, email or phone" value="{{ request.args.get('q', '') }}"></div>
+  <div class="col-md-3">
+    <select name="city" class="form-select">
+      <option value="">All cities</option>
+      {% for c in cities %}
+      <option value="{{ c.city }}" {{ 'selected' if request.args.get('city') == c.city }}>{{ c.city }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select name="sort" class="form-select">
+      {% for value, label in [('new','Newest'), ('old','Oldest'), ('name','Name A-Z')] %}
+      <option value="{{ value }}" {{ 'selected' if request.args.get('sort') == value }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3 d-flex gap-2">
+    <button class="btn btn-primary flex-fill">Filter</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('customer_view') }}">Reset</a>
+  </div>
+</form>
+<div class="glass table-responsive p-2">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>Address</th><th>Joined</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+      {% for c in data.rows %}
+      <tr>
+        <td>{{ c.id }}</td>
+        <td>{{ c.name }}</td>
+        <td>{{ c.email }}<div class="small text-secondary">{{ c.phone }}</div></td>
+        <td>{{ c.address }}, {{ c.city }}</td>
+        <td>{{ c.created_at }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-info" href="{{ url_for('customer_add', record_id=c.id) }}"><i class="bi bi-pencil"></i></a>
+          <form class="d-inline" method="post" action="{{ url_for('customer_delete', record_id=c.id) }}" data-confirm="Delete this customer?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center">No customers found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

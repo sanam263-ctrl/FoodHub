@@ -1,0 +1,30 @@
+{% extends "index.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} Food{% endblock %}
+{% block content %}
+<div class="row justify-content-center fade-up"><div class="col-lg-7">
+  <form method="post" class="glass p-4">
+    <h3>{{ 'Edit' if editing else 'Add' }} Food Item</h3>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label">Name</label>
+    <input name="name" class="form-control mb-3" maxlength="80" required value="{{ item.get('name', '') }}">
+    <label class="form-label">Category</label>
+    <select name="category_id" class="form-select mb-3" required>
+      <option value="">Select category</option>
+      {% for c in categories %}
+      <option value="{{ c.id }}" {{ 'selected' if item.get('category_id')|string == c.id|string }}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <label class="form-label">Price (₹)</label>
+    <input type="number" step="0.01" min="1" max="100000" name="price" class="form-control mb-3" required value="{{ item.get('price', '') }}">
+    <label class="form-label">Availability</label>
+    <select name="available" class="form-select mb-3">
+      <option value="1">Available</option>
+      <option value="0" {{ 'selected' if item.get('available')|string == '0' }}>Unavailable</option>
+    </select>
+    <label class="form-label">Description</label>
+    <textarea name="description" class="form-control mb-3" maxlength="200">{{ item.get('description') or '' }}</textarea>
+    <button class="btn btn-warning">Save</button>
+    <a href="{{ url_for('food_view') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

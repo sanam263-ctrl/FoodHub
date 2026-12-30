@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FoodHub{% endblock %} | FoodHub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    body { background: radial-gradient(circle at top, #2b1b3d, #0f0f1a 70%) fixed; min-height: 100vh; }
+    #bg3d { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    .glass { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+             backdrop-filter: blur(10px); border-radius: 1rem; }
+    .fade-up { animation: fadeUp .7s ease both; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(25px); } to { opacity: 1; transform: none; } }
+    .lift { transition: transform .25s, box-shadow .25s; }
+    .lift:hover { transform: translateY(-6px); box-shadow: 0 12px 30px rgba(255,120,40,.25); }
+    tbody tr { animation: fadeUp .5s ease both; }
+    {% for i in range(1, 9) %} tbody tr:nth-child({{ i }}) { animation-delay: {{ i * 60 }}ms; } {% endfor %}
+    .brand { background: linear-gradient(90deg, #ffb347, #ff5e62); -webkit-background-clip: text;
+             background-clip: text; color: transparent; font-weight: 800; }
+    .table { --bs-table-bg: transparent; }
+    .burger-3d { height: 320px; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <canvas id="bg3d"></canvas>
+
+  <nav class="navbar navbar-expand-lg sticky-top glass rounded-0">
+    <div class="container">
+      <a class="navbar-brand brand" href="{{ url_for('home') }}"><i class="bi bi-egg-fried text-warning"></i> FoodHub</a>
+      {% if session.user_id %}
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav me-auto">
+          {% for endpoint, label, icon in [('home','Home','house'), ('dashboard','Dashboard','bar-chart'),
+              ('category_view','Categories','tags'), ('food_view','Food','cup-hot'),
+              ('customer_view','Customers','people'), ('order_view','Orders','bag')] %}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active text-warning' if request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}">
+              <i class="bi bi-{{ icon }}"></i> {{ label }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+        <form method="post" action="{{ url_for('logout') }}" class="d-flex align-items-center gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <span class="badge text-bg-warning">{{ session.username }} ({{ session.role }})</span>
+          <button class="btn btn-sm btn-outline-light">Logout</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show fade-up">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+
+    {% if data is defined %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
+      <span class="text-secondary">{{ data.total }} record(s), page {{ data.page }} of {{ data.pages }}</span>
+      <ul class="pagination mb-0">
+        <li class="page-item {{ 'disabled' if data.page == 1 }}">
+          <a class="page-link" href="{{ page_url(data.page - 1) }}">Previous</a></li>
+        {% for n in range(1, data.pages + 1) %}
+          {% if n == 1 or n == data.pages or (n - data.page)|abs <= 2 %}
+          <li class="page-item {{ 'active' if n == data.page }}"><a class="page-link" href="{{ page_url(n) }}">{{ n }}</a></li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {{ 'disabled' if data.page == data.pages }}">
+          <a class="page-link" href="{{ page_url(data.page + 1) }}">Next</a></li>
+      </ul>
+    </div>
+    {% endif %}
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // Delete confirmation
+    document.querySelectorAll('form[data-confirm]').forEach(form =>
+      form.addEventListener('submit', e => { if (!confirm(form.dataset.confirm)) e.preventDefault(); }));
+
+    // Animated counters
+    document.querySelectorAll('[data-count]').forEach(el => {
+      const end = Number(el.dataset.count), start = performance.now();
+      (function tick(now) {
+        const p = Math.max(0, Math.min((now - start) / 1200, 1));
+        el.textContent = Math.round(end * p).toLocaleString('en-IN');
+        if (p < 1) requestAnimationFrame(tick);
+      })(start);
+    });
+
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // three.js floating shapes in the background
+    function initBackground() {
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg3d'), alpha: true, antialias: true });
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+      camera.position.z = 18;
+      const geometries = [new THREE.TorusGeometry(.6, .25, 12, 32), new THREE.SphereGeometry(.5, 20, 20),
+                          new THREE.ConeGeometry(.5, 1, 20)];
+      const colors = [0xffb347, 0xff5e62, 0x7bd88f, 0xf7d060];
+      const shapes = Array.from({ length: 35 }, (_, i) => {
+        const mesh = new THREE.Mesh(geometries[i % 3],
+          new THREE.MeshStandardMaterial({ color: colors[i % 4], transparent: true, opacity: .35 }));
+        mesh.position.set((Math.random() - .5) * 36, (Math.random() - .5) * 22, (Math.random() - .5) * 10);
+        scene.add(mesh);
+        return mesh;
+      });
+      const light = new THREE.DirectionalLight(0xffffff, 1);
+      light.position.set(3, 5, 6);
+      scene.add(light, new THREE.AmbientLight(0xffffff, .5));
+      function resize() {
+        renderer.setSize(innerWidth, innerHeight);
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.render(scene, camera);
+      }
+      addEventListener('resize', resize);
+      resize();
+      if (still) return;
+      (function animate() {
+        shapes.forEach((s, i) => {
+          s.rotation.x += .005; s.rotation.y += .008;
+          s.position.y += .008 + (i % 3) * .003;
+          if (s.position.y > 12) s.position.y = -12;
+        });
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      })();
+    }
+
+    // three.js rotating burger (login and home pages)
+    function initBurger(box) {
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setSize(box.clientWidth, box.clientHeight);
+      box.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, box.clientWidth / box.clientHeight, .1, 100);
+      camera.position.set(0, 2.5, 7);
+      camera.lookAt(0, 0, 0);
+      const burger = new THREE.Group();
+      function add(geometry, color, y) {
+        const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: .6 }));
+        mesh.position.y = y;
+        burger.add(mesh);
+        return mesh;
+      }
+      add(new THREE.CylinderGeometry(1.8, 1.6, .5, 48), 0xd8943f, -.95);       // bottom bun
+      add(new THREE.CylinderGeometry(1.85, 1.85, .45, 48), 0x6b3418, -.45);    // patty
+      add(new THREE.BoxGeometry(2.8, .1, 2.8), 0xffc52e, -.16);                // cheese
+      add(new THREE.CylinderGeometry(1.75, 1.75, .18, 48), 0xd93a2b, 0);       // tomato
+      add(new THREE.CylinderGeometry(2, 1.95, .14, 14), 0x4caf50, .17);        // lettuce
+      add(new THREE.SphereGeometry(1.8, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), 0xe0a04a, .28).scale.y = .7;
+      scene.add(burger);
+      const light = new THREE.DirectionalLight(0xffffff, 1);
+      light.position.set(4, 6, 5);
+      scene.add(light, new THREE.AmbientLight(0xffffff, .55));
+      (function animate(t = 0) {
+        burger.rotation.y = t * .0008;
+        burger.position.y = Math.sin(t * .002) * .15;
+        renderer.render(scene, camera);
+        if (!still) requestAnimationFrame(animate);
+      })();
+    }
+
+    try {
+      initBackground();
+      document.querySelectorAll('.burger-3d').forEach(initBurger);
+    } catch (error) { console.warn('3D effects unavailable:', error); }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

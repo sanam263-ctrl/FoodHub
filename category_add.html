@@ -1,0 +1,16 @@
+{% extends "index.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} Category{% endblock %}
+{% block content %}
+<div class="row justify-content-center fade-up"><div class="col-lg-6">
+  <form method="post" class="glass p-4">
+    <h3>{{ 'Edit' if editing else 'Add' }} Category</h3>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label">Name</label>
+    <input name="name" class="form-control mb-3" maxlength="50" required value="{{ item.get('name', '') }}">
+    <label class="form-label">Description</label>
+    <textarea name="description" class="form-control mb-3" maxlength="200">{{ item.get('description') or '' }}</textarea>
+    <button class="btn btn-warning">Save</button>
+    <a href="{{ url_for('category_view') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

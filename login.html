@@ -1,0 +1,23 @@
+{% extends "index.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="row align-items-center g-4 fade-up">
+  <div class="col-lg-6 text-center">
+    <div class="burger-3d"></div>
+    <h1 class="brand">Online Food Ordering</h1>
+    <p class="text-secondary">Manage your menu, customers and orders.</p>
+  </div>
+  <div class="col-lg-5 offset-lg-1">
+    <form method="post" class="glass p-4">
+      <h3 class="mb-3">Sign in</h3>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label">Username</label>
+      <input name="username" class="form-control mb-3" required autofocus>
+      <label class="form-label">Password</label>
+      <input type="password" name="password" class="form-control mb-3" required>
+      <button class="btn btn-warning w-100">Login</button>
+      <p class="small text-secondary mt-3 mb-0">Demo: admin / admin123 or user / user123</p>
+    </form>
+  </div>
+</div>
+{% endblock %}

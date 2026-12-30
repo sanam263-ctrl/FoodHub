@@ -1,0 +1,22 @@
+{% extends "index.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} Customer{% endblock %}
+{% block content %}
+<div class="row justify-content-center fade-up"><div class="col-lg-7">
+  <form method="post" class="glass p-4">
+    <h3>{{ 'Edit' if editing else 'Add' }} Customer</h3>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label">Name</label>
+    <input name="name" class="form-control mb-3" required value="{{ item.get('name', '') }}">
+    <label class="form-label">Email</label>
+    <input type="email" name="email" class="form-control mb-3" required value="{{ item.get('email', '') }}">
+    <label class="form-label">Phone</label>
+    <input name="phone" class="form-control mb-3" pattern="[0-9]{10}" title="10 digits" required value="{{ item.get('phone', '') }}">
+    <label class="form-label">Address</label>
+    <textarea name="address" class="form-control mb-3" required>{{ item.get('address', '') }}</textarea>
+    <label class="form-label">City</label>
+    <input name="city" class="form-control mb-3" required value="{{ item.get('city', '') }}">
+    <button class="btn btn-warning">Save</button>
+    <a href="{{ url_for('customer_view') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}
